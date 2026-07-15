@@ -48,9 +48,17 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
+          VALID_EXISTING_KEY=0
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            if echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore 2>/dev/null; then
+              VALID_EXISTING_KEY=1
+            else
+              echo "::warning::등록된 ANDROID_KEYSTORE_BASE64 값이 올바른 base64 형식이 아니에요. 새로 생성할게요."
+            fi
+          fi
+
+          if [ "$VALID_EXISTING_KEY" = "1" ]; then
             echo "기존에 등록된 서명 키를 사용해요."
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore
             STORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
             KEY_ALIAS="$ANDROID_KEY_ALIAS"
             KEY_PASSWORD="$ANDROID_KEY_PASSWORD"

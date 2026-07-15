@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">골프n맛집</string>
+    <string name="title_activity_main">골프n맛집</string>
+    <string name="package_name">com.golfmatjip.app</string>
+    <string name="custom_url_scheme">com.golfmatjip.app</string>
+</resources>

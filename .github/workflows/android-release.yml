@@ -48,10 +48,21 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
+          # 복사/붙여넣기 과정에서 섞여 들어갔을 수 있는 줄바꿈(CR/LF)이나 앞뒤 공백을 제거해요.
+          ANDROID_KEYSTORE_BASE64=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | xargs)
+          ANDROID_KEYSTORE_PASSWORD=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n' | xargs)
+          ANDROID_KEY_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n' | xargs)
+          ANDROID_KEY_PASSWORD=$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n' | xargs)
+
           VALID_EXISTING_KEY=0
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             if echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore 2>/dev/null; then
-              VALID_EXISTING_KEY=1
+              # base64는 유효해도 비밀번호/별칭이 실제로 이 키스토어와 맞는지 직접 열어서 확인해요.
+              if keytool -list -keystore app/release.keystore -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+                VALID_EXISTING_KEY=1
+              else
+                echo "::warning::등록된 키/비밀번호/별칭 조합이 서로 맞지 않아요 (복사 과정에서 오차가 생긴 것 같아요). 새로 생성할게요."
+              fi
             else
               echo "::warning::등록된 ANDROID_KEYSTORE_BASE64 값이 올바른 base64 형식이 아니에요. 새로 생성할게요."
             fi
